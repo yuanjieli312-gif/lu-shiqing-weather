@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { LOVE_CONFIG } from '../config/loveConfig';
 import { WhiteBunnyBackSvg } from './StorybookProps';
@@ -24,6 +24,27 @@ interface ShootingStar {
   vy: number;
   len: number;
   alpha: number;
+  color: string;
+  width: number;
+}
+
+interface TouchRipple {
+  x: number;
+  y: number;
+  r: number;
+  maxR: number;
+  alpha: number;
+  color: string;
+}
+
+interface SparkDot {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  alpha: number;
+  size: number;
+  color: string;
 }
 
 interface MorphStar {
@@ -44,12 +65,66 @@ interface MorphStar {
  * 最终彩蛋 · 写给陆诗晴的星空
  * - Canvas 深蓝夜空 + 闪烁繁星 + 优雅流星
  * - 星辰粒子真实采样汇聚成「陆 诗 晴」三字，随后流动化作一颗巨大脉动星光爱心
- * - 小猪「哼哼」（真实水彩背影）与代表陆诗晴的白色小兔子肩并肩坐在弯月上一起看星星
+ * - 轻触夜空任意位置都会漾开星光涟漪并划出几颗迷你流星
+ * - 小鸭子「嘎嘎」（水彩背影）与代表陆诗晴的白色小兔子肩并肩坐在弯月上一起看星星
  */
 export const SecretStarfield: React.FC<SecretStarfieldProps> = ({ onBack, onBackToStart }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const ripplesRef = useRef<TouchRipple[]>([]);
+  const miniMeteorsRef = useRef<ShootingStar[]>([]);
+  const sparksRef = useRef<SparkDot[]>([]);
   const [morphLabel, setMorphLabel] = useState<'scatter' | 'name' | 'heart'>('scatter');
   const [replaySeed, setReplaySeed] = useState(0);
+
+  const spawnSkyTouchMagic = useCallback((clientX: number, clientY: number) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+
+    soundEngine.playSoftClick();
+
+    // 两圈同心星光水波纹
+    ripplesRef.current.push(
+      { x, y, r: 4, maxR: 58, alpha: 0.85, color: '255, 228, 155' },
+      { x, y, r: 2, maxR: 38, alpha: 0.72, color: '255, 184, 198' }
+    );
+
+    // 2~3 颗从触碰处划过的迷你流星
+    const meteorPalette = ['255, 244, 214', '255, 198, 214', '184, 223, 255'];
+    const count = 2 + (Math.random() > 0.45 ? 1 : 0);
+    for (let i = 0; i < count; i++) {
+      const goLeft = Math.random() > 0.35;
+      const speedX = (goLeft ? -1 : 1) * (4.2 + Math.random() * 3.2);
+      const speedY = 1.6 + Math.random() * 2.2;
+      miniMeteorsRef.current.push({
+        x: x + (Math.random() - 0.5) * 26,
+        y: y + (Math.random() - 0.5) * 18,
+        vx: speedX,
+        vy: speedY,
+        len: 30 + Math.random() * 26,
+        alpha: 0.96,
+        color: meteorPalette[i % meteorPalette.length],
+        width: 1.5,
+      });
+    }
+
+    // 柔和散开的微小星尘点
+    for (let i = 0; i < 8; i++) {
+      const angle = (Math.PI * 2 * i) / 8 + Math.random() * 0.3;
+      const spd = 0.8 + Math.random() * 1.4;
+      sparksRef.current.push({
+        x,
+        y,
+        vx: Math.cos(angle) * spd,
+        vy: Math.sin(angle) * spd,
+        alpha: 0.9,
+        size: 1.1 + Math.random() * 1.3,
+        color: i % 2 === 0 ? '#FFE49B' : '#FFB8C6',
+      });
+    }
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -172,10 +247,44 @@ export const SecretStarfield: React.FC<SecretStarfieldProps> = ({ onBack, onBack
     setup();
     window.addEventListener('resize', setup);
 
+    const drawMeteorList = (list: ShootingStar[], decay: number, tailScale: number) => {
+      for (let i = list.length - 1; i >= 0; i--) {
+        const m = list[i];
+        const grad = ctx.createLinearGradient(
+          m.x,
+          m.y,
+          m.x - m.vx * tailScale,
+          m.y - m.vy * tailScale
+        );
+        grad.addColorStop(0, `rgba(${m.color}, ${m.alpha})`);
+        grad.addColorStop(1, `rgba(${m.color}, 0)`);
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = m.width;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(m.x, m.y);
+        ctx.lineTo(m.x - m.vx * tailScale, m.y - m.vy * tailScale);
+        ctx.stroke();
+
+        // 流星头部微光点
+        ctx.fillStyle = `rgba(${m.color}, ${m.alpha})`;
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.width * 0.9, 0, Math.PI * 2);
+        ctx.fill();
+
+        m.x += m.vx;
+        m.y += m.vy;
+        m.alpha -= decay;
+        if (m.alpha <= 0 || m.x < -80 || m.x > width + 80 || m.y > height + 80) {
+          list.splice(i, 1);
+        }
+      }
+    };
+
     const render = (now: number) => {
       const elapsed = (now - startTime) / 1000;
 
-      // 阶段编排：0~1.1s 散落闪烁 -> 1.1~5.6s 汇聚「陆 诗 晴」 -> 5.6s 后化作巨大脉动爱心
+      // 阶段编排：0~1.0s 散落闪烁 -> 1.0~5.6s 汇聚「陆 诗 晴」 -> 5.6s 后化作巨大脉动爱心
       const nextMode: 'scatter' | 'name' | 'heart' =
         reduced || elapsed >= 5.6 ? 'heart' : elapsed >= 1.0 ? 'name' : 'scatter';
       if (nextMode !== mode) {
@@ -195,7 +304,7 @@ export const SecretStarfield: React.FC<SecretStarfieldProps> = ({ onBack, onBack
         ctx.fill();
       }
 
-      // 2. 偶尔划过的流星
+      // 2. 偶尔划过的自然流星 + 触碰触发的迷你流星
       if (!reduced && Math.random() < 0.012 && meteors.length < 2) {
         meteors.push({
           x: width * (0.25 + Math.random() * 0.7),
@@ -204,28 +313,54 @@ export const SecretStarfield: React.FC<SecretStarfieldProps> = ({ onBack, onBack
           vy: 2.6 + Math.random() * 1.6,
           len: 52 + Math.random() * 36,
           alpha: 0.95,
+          color: '255, 249, 232',
+          width: 1.8,
         });
       }
-      for (let i = meteors.length - 1; i >= 0; i--) {
-        const m = meteors[i];
-        const grad = ctx.createLinearGradient(m.x, m.y, m.x - m.vx * 8, m.y - m.vy * 8);
-        grad.addColorStop(0, `rgba(255, 249, 232, ${m.alpha})`);
-        grad.addColorStop(1, 'rgba(255, 249, 232, 0)');
-        ctx.strokeStyle = grad;
-        ctx.lineWidth = 1.8;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(m.x, m.y);
-        ctx.lineTo(m.x - m.vx * 8, m.y - m.vy * 8);
-        ctx.stroke();
+      drawMeteorList(meteors, 0.018, 8);
+      drawMeteorList(miniMeteorsRef.current, 0.028, 6.2);
 
-        m.x += m.vx;
-        m.y += m.vy;
-        m.alpha -= 0.018;
-        if (m.alpha <= 0 || m.x < -60) meteors.splice(i, 1);
+      // 3. 轻触星空的同心光晕涟漪与散落星尘
+      const ripples = ripplesRef.current;
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const rp = ripples[i];
+        rp.r += (rp.maxR - rp.r) * 0.095 + 0.45;
+        rp.alpha -= 0.022;
+        if (rp.alpha <= 0) {
+          ripples.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.strokeStyle = `rgba(${rp.color}, ${rp.alpha})`;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
       }
 
-      // 3. 星辰粒子编队（「陆 诗 晴」 -> 巨大脉动爱心）
+      const sparks = sparksRef.current;
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const sp = sparks[i];
+        sp.x += sp.vx;
+        sp.y += sp.vy;
+        sp.vx *= 0.96;
+        sp.vy *= 0.96;
+        sp.alpha -= 0.03;
+        if (sp.alpha <= 0) {
+          sparks.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = sp.alpha;
+        ctx.fillStyle = sp.color;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, sp.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 4. 星辰粒子编队（「陆 诗 晴」 -> 巨大脉动爱心）
       const pulse = mode === 'heart' ? 1 + 0.04 * Math.sin(now * 0.0026) : 1;
       const cx = width / 2;
       const cy = height * 0.27;
@@ -277,16 +412,13 @@ export const SecretStarfield: React.FC<SecretStarfieldProps> = ({ onBack, onBack
       <canvas
         ref={canvasRef}
         className="starfield-canvas"
-        onClick={() => {
-          soundEngine.playMagicChime();
-          setReplaySeed((s) => s + 1);
-        }}
+        onClick={(e) => spawnSkyTouchMagic(e.clientX, e.clientY)}
       />
 
       <div className="act-inner-scroll starfield-scroll">
         <header className="act-topbar is-dark-top">
           <button type="button" className="act-back-pill is-night" onClick={onBack}>
-            ← 回到草地
+            ← 回到小窝
           </button>
           <span className="act-chapter-tag is-star">
             {morphLabel === 'name' ? '✦ 星星拼出了你的名字 ✦' : '✦ 写给陆诗晴的星空 ✦'}
@@ -294,31 +426,41 @@ export const SecretStarfield: React.FC<SecretStarfieldProps> = ({ onBack, onBack
           <span className="act-topbar-spacer" />
         </header>
 
-        {/* 为上方「陆 诗 晴」-> 巨大星光爱心粒子奇观留出干净通透的观星天幕 */}
+        {/* 为上方「陆 诗 晴」-> 巨大星光爱心粒子奇观留出干净通透的观星天幕，轻点任意处绽放涟漪与流星 */}
         <div
           className="starfield-sky-window"
-          onClick={() => {
-            soundEngine.playMagicChime();
-            setReplaySeed((s) => s + 1);
-          }}
-          title="轻点夜空可重看星辰汇聚成陆诗晴与爱心"
+          onClick={(e) => spawnSkyTouchMagic(e.clientX, e.clientY)}
+          title="轻点夜空任意处许愿，会绽放星光涟漪与迷你流星"
         >
-          <span className="starfield-tap-tip">轻点夜空重看星辰汇聚</span>
+          <div className="starfield-sky-controls">
+            <span className="starfield-tap-tip">轻点夜空放飞迷你流星</span>
+            <button
+              type="button"
+              className="starfield-replay-pill"
+              onClick={(e) => {
+                e.stopPropagation();
+                soundEngine.playMagicChime();
+                setReplaySeed((s) => s + 1);
+              }}
+            >
+              ✦ 重看星辰汇聚
+            </button>
+          </div>
         </div>
 
-        {/* 弯弯月亮上：黄雨衣小猪「哼哼」背影 + 代表陆诗晴的白色小兔子背影一起看星星 */}
+        {/* 弯弯月亮上：小鸭子「嘎嘎」水彩背影 + 代表陆诗晴的白色小兔子背影一起看星星 */}
         <motion.section
           className="moon-couple-stage"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 1.0, delay: 0.4 }}
-          aria-label="小猪哼哼和白色小兔子坐在月亮上背对着屏幕一起看星星"
+          aria-label="小鸭子嘎嘎和白色小兔子坐在月亮上背对着屏幕一起看星星"
         >
           <div className="moon-companions">
             <motion.img
-              src="./assets/images/pig-back.png"
-              alt="穿黄色雨衣、露着小卷尾巴的小猪哼哼背影"
-              className="moon-pig-back"
+              src="./assets/images/duck-back.png"
+              alt="穿小雨衣、露着蓬松小尾巴的小鸭子嘎嘎背影"
+              className="moon-duck-back"
               animate={{ y: [0, -2, 0] }}
               transition={{ duration: 4.2, repeat: Infinity, ease: 'easeInOut' }}
             />
@@ -381,7 +523,7 @@ export const SecretStarfield: React.FC<SecretStarfieldProps> = ({ onBack, onBack
           transition={{ delay: 8.1, duration: 0.9 }}
         >
           <button type="button" className="star-restart-btn" onClick={onBackToStart}>
-            回到第一幕 · 从头再看一遍
+            回到雨夜小窝
           </button>
           <div className="star-colophon">
             <div>{LOVE_CONFIG.starfield.footerLine1}</div>

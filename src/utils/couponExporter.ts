@@ -45,10 +45,19 @@ export function renderCouponToDataUrl(coupon: CouponItem, isClaimed: boolean): s
   ctx.beginPath();
   ctx.roundRect(x, y, cw, ch, r);
   ctx.clip();
-  ctx.fillStyle = coupon.accent;
-  ctx.globalAlpha = coupon.isSSR ? 0.42 : 0.34;
-  ctx.fillRect(x, y, cw, 82);
-  ctx.globalAlpha = 1;
+  if (coupon.isSSR) {
+    const ssrGrad = ctx.createLinearGradient(x, y, x + cw, y + 86);
+    ssrGrad.addColorStop(0, 'rgba(255, 228, 155, 0.56)');
+    ssrGrad.addColorStop(0.5, 'rgba(255, 198, 214, 0.36)');
+    ssrGrad.addColorStop(1, 'rgba(184, 223, 255, 0.44)');
+    ctx.fillStyle = ssrGrad;
+    ctx.fillRect(x, y, cw, 86);
+  } else {
+    ctx.fillStyle = coupon.accent;
+    ctx.globalAlpha = 0.34;
+    ctx.fillRect(x, y, cw, 82);
+    ctx.globalAlpha = 1;
+  }
 
   // 左侧票根分割虚线
   const stubX = x + 150;
@@ -138,7 +147,7 @@ export function renderCouponToDataUrl(coupon: CouponItem, isClaimed: boolean): s
   ctx.fillStyle = '#9E8A80';
   ctx.font = '16px "LXGW WenKai", "PingFang SC", "Microsoft YaHei", sans-serif';
   ctx.fillText(`有效期：${coupon.validity}`, rx, y + ch - 62);
-  ctx.fillText(`签发人：穿着黄色雨衣的小猪哼哼（凭截图随时兑现）`, rx, y + ch - 32);
+  ctx.fillText(`签发人：穿小雨衣的小鸭子嘎嘎（凭截图随时兑现）`, rx, y + ch - 32);
 
   // 5. 右下角复古圆形爱心印章
   ctx.save();

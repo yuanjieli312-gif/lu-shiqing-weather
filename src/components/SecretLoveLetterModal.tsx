@@ -47,9 +47,9 @@ export const SecretLoveLetterModal: React.FC<SecretLoveLetterModalProps> = ({ op
 
             <div className="secret-letter-footer">
               <img
-                src="./assets/images/pig-hug-want.png"
-                alt="开心的粉色小猪哼哼"
-                className="secret-letter-pig"
+                src="./assets/images/duck-hug-want.png"
+                alt="张开翅膀求抱抱的小鸭子嘎嘎"
+                className="secret-letter-duck"
               />
               <span className="secret-letter-sign">{LOVE_CONFIG.secretLetter.sign}</span>
             </div>

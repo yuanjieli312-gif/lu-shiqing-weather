@@ -22,7 +22,7 @@ export const GavelSvg: React.FC<{ size?: number; className?: string }> = ({ size
   </svg>
 );
 
-/** 第二幕：巨型手绘波霸珍珠奶茶（比小猪还大！） */
+/** 第二幕：巨型手绘波霸珍珠奶茶（比小鸭子还大！） */
 export const GiantMilkTeaSvg: React.FC<{ className?: string }> = ({ className }) => (
   <svg viewBox="0 0 130 164" fill="none" className={className} aria-hidden="true">
     {/* 宽吸管 */}
@@ -73,18 +73,18 @@ export const GiantMilkTeaSvg: React.FC<{ className?: string }> = ({ className })
   </svg>
 );
 
-/** 第三幕：手绘安全小头盔（戴在小猪头上解气准备） */
+/** 第三幕：手绘安全小头盔（戴在小鸭子头上解气准备，天蓝滚边+樱粉小爱心） */
 export const TinyHelmetSvg: React.FC<{ className?: string }> = ({ className }) => (
   <svg viewBox="0 0 96 52" fill="none" className={className} aria-hidden="true">
     <path
       d="M12 42C12 20 28 8 48 8C68 8 84 20 84 42H12Z"
-      fill="#FFE49B"
+      fill="#B8DFFF"
       stroke="#59473F"
       strokeWidth="2.4"
       strokeLinejoin="round"
     />
-    <path d="M8 42H88C90 42 91 46 87 47H9C5 46 6 42 8 42Z" fill="#F0C35E" stroke="#59473F" strokeWidth="2.2" />
-    <path d="M48 8V40" stroke="#59473F" strokeWidth="1.5" strokeDasharray="3 3" opacity="0.45" />
+    <path d="M8 42H88C90 42 91 46 87 47H9C5 46 6 42 8 42Z" fill="#FFE49B" stroke="#59473F" strokeWidth="2.2" />
+    <path d="M48 8V40" stroke="#59473F" strokeWidth="1.5" strokeDasharray="3 3" opacity="0.4" />
     <circle cx="48" cy="26" r="6" fill="#FFB8C6" stroke="#59473F" strokeWidth="1.5" />
   </svg>
 );
@@ -134,10 +134,32 @@ export const CozyScarfSvg: React.FC<{ className?: string }> = ({ className }) =>
   </svg>
 );
 
+/** 第三幕：可戳爆的飘浮委屈小乌云图标 */
+export const MiniGrumpyCloudSvg: React.FC<{ width?: number; className?: string }> = ({
+  width = 58,
+  className,
+}) => (
+  <svg width={width} height={width * 0.66} viewBox="0 0 88 58" fill="none" className={className} aria-hidden="true">
+    <path
+      d="M20 46H68C76.2 46 82 40.6 82 33.4C82 26.8 77.2 21.6 70.6 20.8C68.6 12.2 61 6 51.6 6C42.6 6 35 11.8 32.6 19.8C30.8 19.1 28.6 18.8 26.4 19C18.4 19.6 12.2 25.8 11.8 33.4C6.4 34.4 4 38 4 41.6C4 44.4 11.6 46 20 46Z"
+      fill="#AEBFD2"
+      stroke="#59473F"
+      strokeWidth="2"
+      strokeLinejoin="round"
+    />
+    {/* 委屈小眉毛 & 鼓鼓脸蛋 */}
+    <path d="M32 27L38 30M56 27L50 30" stroke="#59473F" strokeWidth="1.9" strokeLinecap="round" />
+    <circle cx="35.5" cy="33.5" r="2.2" fill="#59473F" />
+    <circle cx="52.5" cy="33.5" r="2.2" fill="#59473F" />
+    <ellipse cx="29" cy="36.5" rx="3.4" ry="2" fill="#FFB8C6" opacity="0.85" />
+    <ellipse cx="59" cy="36.5" rx="3.4" ry="2" fill="#FFB8C6" opacity="0.85" />
+    <path d="M40 38C42.5 36.2 45.5 36.2 48 38" stroke="#59473F" strokeWidth="1.7" strokeLinecap="round" />
+  </svg>
+);
+
 /** 第四幕：温暖雨夜手绘小台灯 */
 export const WarmDeskLampSvg: React.FC<{ className?: string }> = ({ className }) => (
   <svg viewBox="0 0 90 120" fill="none" className={className} aria-hidden="true">
-    {/* 暖光光晕 */}
     <ellipse cx="45" cy="54" rx="38" ry="30" fill="#FFE49B" opacity="0.34" />
     <path d="M45 64V104" stroke="#8C6B54" strokeWidth="4.5" strokeLinecap="round" />
     <ellipse cx="45" cy="108" rx="22" ry="6" fill="#C99E76" stroke="#59473F" strokeWidth="2" />
@@ -157,12 +179,9 @@ export const WarmDeskLampSvg: React.FC<{ className?: string }> = ({ className })
 /** 第四幕 / 第七幕：冒着热气的暖手绘牛奶杯 */
 export const WarmMilkCupSvg: React.FC<{ className?: string; size?: number }> = ({ className, size = 56 }) => (
   <svg width={size} height={size} viewBox="0 0 68 68" fill="none" className={className} aria-hidden="true">
-    {/* 袅袅热气 */}
     <path d="M24 18C22 13 26 10 24 5" stroke="#FFF9F2" strokeWidth="2.2" strokeLinecap="round" opacity="0.82" />
     <path d="M35 16C33 11 37 8 35 3" stroke="#FFF9F2" strokeWidth="2.2" strokeLinecap="round" opacity="0.82" />
-    {/* 杯耳 */}
     <path d="M48 32C55 32 58 37 57 42C56 47 51 49 46 48" stroke="#59473F" strokeWidth="2.4" strokeLinecap="round" />
-    {/* 杯身 */}
     <path
       d="M16 26H48L45 54C44 58 41 60 37 60H27C23 60 20 58 19 54L16 26Z"
       fill="#FFF9F2"
@@ -171,7 +190,6 @@ export const WarmMilkCupSvg: React.FC<{ className?: string; size?: number }> = (
       strokeLinejoin="round"
     />
     <ellipse cx="32" cy="26" rx="16" ry="3.8" fill="#FFFDF8" stroke="#59473F" strokeWidth="1.8" />
-    {/* 杯面樱粉小心心 */}
     <path
       d="M32 48C31.5 47.6 26.8 44.3 26.4 41.3C26.1 39.4 27.6 38 29.3 38.2C30.5 38.3 31.4 39 32 39.9C32.6 39 33.5 38.3 34.7 38.2C36.4 38 37.9 39.4 37.6 41.3C37.2 44.3 32.5 47.6 32 48Z"
       fill="#FFB8C6"
@@ -256,14 +274,11 @@ export const CouponIconSvg: React.FC<{ iconKey: CouponItem['iconKey']; size?: nu
 /** 第六幕传说演出：手绘水彩大束鲜花 */
 export const FlowerBouquetSvg: React.FC<{ className?: string }> = ({ className }) => (
   <svg viewBox="0 0 130 120" fill="none" className={className} aria-hidden="true">
-    {/* 牛皮奶油花束包装纸 */}
     <path d="M32 52L65 112L98 52L65 62L32 52Z" fill="#F3DEC2" stroke="#59473F" strokeWidth="2.1" strokeLinejoin="round" />
     <path d="M48 78L82 78" stroke="#FFB8C6" strokeWidth="5" strokeLinecap="round" />
     <path d="M65 78C56 84 52 92 50 96M65 78C74 84 78 92 80 96" stroke="#E88399" strokeWidth="2.4" strokeLinecap="round" />
-    {/* 绿叶 */}
     <ellipse cx="38" cy="46" rx="11" ry="6" transform="rotate(-30 38 46)" fill="#A8CBA3" stroke="#59473F" strokeWidth="1.5" />
     <ellipse cx="92" cy="46" rx="11" ry="6" transform="rotate(30 92 46)" fill="#A8CBA3" stroke="#59473F" strokeWidth="1.5" />
-    {/* 满束粉色玫瑰与鹅黄小雏菊 */}
     <circle cx="48" cy="40" r="13" fill="#FFB8C6" stroke="#59473F" strokeWidth="1.7" />
     <path d="M44 39C46 35 51 36 51 40C51 43 46 44 44 41" stroke="#D66B84" strokeWidth="1.6" strokeLinecap="round" />
     <circle cx="80" cy="40" r="13" fill="#FFC9D4" stroke="#59473F" strokeWidth="1.7" />
@@ -272,7 +287,6 @@ export const FlowerBouquetSvg: React.FC<{ className?: string }> = ({ className }
     <path d="M59 27C62 22 69 24 68 29C67 33 61 33 59 29" stroke="#C95672" strokeWidth="1.7" strokeLinecap="round" />
     <circle cx="64" cy="50" r="11" fill="#FFE49B" stroke="#59473F" strokeWidth="1.6" />
     <circle cx="64" cy="50" r="4" fill="#FFF9F2" />
-    {/* 满天星 */}
     <circle cx="34" cy="30" r="3" fill="#FFF9F2" />
     <circle cx="96" cy="30" r="3" fill="#FFF9F2" />
     <circle cx="52" cy="18" r="2.6" fill="#FFF9F2" />
@@ -280,13 +294,12 @@ export const FlowerBouquetSvg: React.FC<{ className?: string }> = ({ className }
   </svg>
 );
 
-/** 最终星空彩蛋：代表陆诗晴的日系水彩软萌白色小兔子背影（坐在弯月上陪伴小猪哼哼看星空） */
+/** 最终星空彩蛋：代表陆诗晴的日系水彩软萌白色小兔子背影（坐在弯月上陪伴小鸭子嘎嘎看星空） */
 export const WhiteBunnyBackSvg: React.FC<{ className?: string; width?: number }> = ({
   className,
   width = 58,
 }) => (
   <svg width={width} height={width * 1.28} viewBox="0 0 84 108" fill="none" className={className} aria-hidden="true">
-    {/* 左长耳 */}
     <path
       d="M32 36C24 22 21 8 28 6C35 4 40 18 39 34"
       fill="#FFF9F2"
@@ -296,7 +309,6 @@ export const WhiteBunnyBackSvg: React.FC<{ className?: string; width?: number }>
       strokeLinejoin="round"
     />
     <path d="M30 24C28 17 28 12 30 11" stroke="#FFB8C6" strokeWidth="2.4" strokeLinecap="round" opacity="0.7" />
-    {/* 右长耳（微微向小猪那边歪靠） */}
     <path
       d="M52 36C60 22 65 10 58 7C51 4 46 18 45 34"
       fill="#FFF9F2"
@@ -306,20 +318,16 @@ export const WhiteBunnyBackSvg: React.FC<{ className?: string; width?: number }>
       strokeLinejoin="round"
     />
     <path d="M54 24C56 17 56 12 54 11" stroke="#FFB8C6" strokeWidth="2.4" strokeLinecap="round" opacity="0.7" />
-    {/* 圆润毛茸茸背影身子 */}
     <path
       d="M18 76C18 58 26 50 42 50C58 50 66 58 66 76C66 90 57 96 42 96C27 96 18 90 18 76Z"
       fill="#FFF9F2"
       stroke="#6B5C54"
       strokeWidth="2.1"
     />
-    {/* 淡樱粉小蝴蝶结系在背后 */}
     <path d="M35 61L42 64L35 67V61Z" fill="#FFB8C6" stroke="#6B5C54" strokeWidth="1.2" />
     <path d="M49 61L42 64L49 67V61Z" fill="#FFB8C6" stroke="#6B5C54" strokeWidth="1.2" />
     <circle cx="42" cy="64" r="2.2" fill="#E88399" />
-    {/* 圆滚滚小脑袋背影 */}
     <ellipse cx="42" cy="44" rx="19" ry="16" fill="#FFF9F2" stroke="#6B5C54" strokeWidth="2.1" />
-    {/* 蓬松雪白小毛球尾巴 */}
     <circle cx="42" cy="87" r="7.5" fill="#FFFFFF" stroke="#6B5C54" strokeWidth="1.8" />
   </svg>
 );

@@ -45,7 +45,7 @@ export const MusicNoteIcon: React.FC<IconProps & { muted?: boolean }> = ({
   </svg>
 );
 
-/** 手绘雨后小雏菊（点击“晴”字彩蛋） */
+/** 手绘雨后小雏菊（点击“晴”字彩蛋 & 第三幕戳破小乌云） */
 export const HandDrawnFlowerIcon: React.FC<IconProps> = ({ size = 26, className }) => (
   <svg width={size} height={size} viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
     <path d="M18 19V33" stroke="#7EA47C" strokeWidth="2.1" strokeLinecap="round" />
@@ -116,13 +116,40 @@ export const ReplayIcon: React.FC<IconProps> = ({ size = 15, className }) => (
   </svg>
 );
 
-/** 水彩彩铅质感复古黄铜扳手（开场小猪不小心拿反了：U形开口在手里，圆柄朝外去够检测仪） */
+/** 手绘传话筒小信封图标（打开双人实时悄悄话墙） */
+export const WhisperEnvelopeIcon: React.FC<IconProps> = ({ size = 16, className }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+    <rect x="3" y="5.5" width="18" height="13" rx="3" fill="#FFF9F2" stroke="currentColor" strokeWidth="1.7" />
+    <path d="M4 7.5L12 13L20 7.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    <path
+      d="M12 12.6C11.7 12.3 9.7 10.9 9.5 9.6C9.4 8.8 10 8.2 10.8 8.3C11.3 8.3 11.7 8.6 12 9.1C12.3 8.6 12.7 8.3 13.2 8.3C14 8.2 14.6 8.8 14.5 9.6C14.3 10.9 12.3 12.3 12 12.6Z"
+      fill="#FFB8C6"
+      stroke="#D66B84"
+      strokeWidth="1"
+    />
+  </svg>
+);
+
+/** 手绘绘本书签缎带图标（章节速览抽屉入口） */
+export const BookmarkRibbonIcon: React.FC<IconProps> = ({ size = 16, className }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+    <path
+      d="M6.5 4.5C6.5 3.7 7.2 3 8 3H16C16.8 3 17.5 3.7 17.5 4.5V20.5L12 16.8L6.5 20.5V4.5Z"
+      fill="#FFE49B"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinejoin="round"
+    />
+    <path d="M10 8.5H14" stroke="#D66B84" strokeWidth="1.5" strokeLinecap="round" />
+  </svg>
+);
+
+/** 水彩彩铅质感复古黄铜扳手（开场小鸭子不小心拿反了：U形开口握在翅尖，圆柄朝外去够检测仪） */
 export const BackwardsWrenchSvg: React.FC<{ width?: number; className?: string }> = ({
   width = 48,
   className,
 }) => (
   <svg width={width} height={width * 0.52} viewBox="0 0 64 34" fill="none" className={className} aria-hidden="true">
-    {/* 左侧 U 形开口端（被小猪蹄握着） */}
     <path
       d="M5 12.5C7 8 12.5 6.5 17.5 8.8L21.5 11.2H54C57.5 11.2 60 13.7 60 17C60 20.3 57.5 22.8 54 22.8H21.5L17.5 25.2C12.5 27.5 7 26 5 21.5L11.5 19.2C13 18.6 13.8 17.8 13.8 17C13.8 16.2 13 15.4 11.5 14.8L5 12.5Z"
       fill="#DFC085"
@@ -130,9 +157,7 @@ export const BackwardsWrenchSvg: React.FC<{ width?: number; className?: string }
       strokeWidth="2.1"
       strokeLinejoin="round"
     />
-    {/* 手柄尾端小孔（笨笨地对着检测仪戳出去） */}
     <circle cx="53.5" cy="17" r="2.6" fill="#FFF9F2" stroke="#6C523E" strokeWidth="1.6" />
-    {/* 柔和暖黄铜高光 */}
     <path d="M24 15H46" stroke="#FFF4D4" strokeWidth="1.8" strokeLinecap="round" opacity="0.8" />
   </svg>
 );
@@ -151,41 +176,12 @@ export const SweatDropSvg: React.FC<{ size?: number; className?: string }> = ({ 
   </svg>
 );
 
-/** 连点 5 次时抬起捂住鼻子的两只圆润水彩小猪蹄叠层（严格匹配设定图蜜桃粉+黄袖口彩铅质感） */
-export const CoverNoseTrottersSvg: React.FC<{ className?: string }> = ({ className }) => (
-  <svg viewBox="0 0 140 80" fill="none" className={className} aria-hidden="true">
-    {/* 左黄雨衣袖口 + 圆润两瓣粉小猪蹄 */}
-    <path
-      d="M12 72C18 52 34 38 48 34L62 46C50 58 38 68 28 76Z"
-      fill="#FCE294"
-      stroke="#6C523E"
-      strokeWidth="2.4"
-      strokeLinejoin="round"
-    />
-    <path
-      d="M44 33C51 24 62 24 67 31C71 37 68 46 60 49C53 51 44 47 42 40C41 37 42 35 44 33Z"
-      fill="#F7C7C5"
-      stroke="#6C523E"
-      strokeWidth="2.3"
-      strokeLinejoin="round"
-    />
-    <path d="M58 30C61 33 62 36 60 39" stroke="#6C523E" strokeWidth="1.8" strokeLinecap="round" />
-
-    {/* 右黄雨衣袖口 + 圆润两瓣粉小猪蹄 */}
-    <path
-      d="M128 72C122 52 106 38 92 34L78 46C90 58 102 68 112 76Z"
-      fill="#FCE294"
-      stroke="#6C523E"
-      strokeWidth="2.4"
-      strokeLinejoin="round"
-    />
-    <path
-      d="M96 33C89 24 78 24 73 31C69 37 72 46 80 49C87 51 96 47 98 40C99 37 98 35 96 33Z"
-      fill="#F7C7C5"
-      stroke="#6C523E"
-      strokeWidth="2.3"
-      strokeLinejoin="round"
-    />
-    <path d="M82 30C79 33 78 36 80 39" stroke="#6C523E" strokeWidth="1.8" strokeLinecap="round" />
+/** 小鸭扁嘴被轻轻戳到时冒出的软萌星芒与“嘎”音符 */
+export const BillSparkleSvg: React.FC<{ className?: string }> = ({ className }) => (
+  <svg viewBox="0 0 68 38" fill="none" className={className} aria-hidden="true">
+    <path d="M12 20L16 12L20 20L16 28L12 20Z" fill="#FFE49B" stroke="#E0943A" strokeWidth="1.3" strokeLinejoin="round" />
+    <path d="M50 12L53 6L56 12L53 18L50 12Z" fill="#FFB8C6" stroke="#D66B84" strokeWidth="1.2" strokeLinejoin="round" />
+    <path d="M29 10C32 6 38 6 41 10" stroke="#F0A948" strokeWidth="2" strokeLinecap="round" />
+    <circle cx="58" cy="25" r="2.6" fill="#B8DFFF" stroke="#6B839E" strokeWidth="1.1" />
   </svg>
 );

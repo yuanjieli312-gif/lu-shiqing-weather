@@ -4,12 +4,13 @@ export interface PersistedState {
   foundHearts: string[];
   claimedCoupons: string[];
   gachaPullCount: number;
-  pigPokeCount: number;
+  unlockedGachaIds: number[];
+  duckPokeCount: number;
   flowerReceived: boolean;
   lastWeatherChoice: string | null;
 }
 
-const STORAGE_KEY = 'lsq_weather_station_v1';
+const STORAGE_KEY = 'lsq_weather_station_v2';
 
 const DEFAULT_STATE: PersistedState = {
   visitCount: 0,
@@ -17,7 +18,8 @@ const DEFAULT_STATE: PersistedState = {
   foundHearts: [],
   claimedCoupons: [],
   gachaPullCount: 0,
-  pigPokeCount: 0,
+  unlockedGachaIds: [],
+  duckPokeCount: 0,
   flowerReceived: false,
   lastWeatherChoice: null,
 };
@@ -32,6 +34,7 @@ export function loadPersistedState(): PersistedState {
       ...parsed,
       foundHearts: Array.isArray(parsed.foundHearts) ? parsed.foundHearts : [],
       claimedCoupons: Array.isArray(parsed.claimedCoupons) ? parsed.claimedCoupons : [],
+      unlockedGachaIds: Array.isArray(parsed.unlockedGachaIds) ? parsed.unlockedGachaIds : [],
     };
   } catch {
     return { ...DEFAULT_STATE };
