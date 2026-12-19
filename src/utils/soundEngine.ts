@@ -4,29 +4,96 @@
  * - 包含小鸭子「嘎嘎」软萌叫声、雨洼水花、台灯拉绳开关、拍打小翅膀、乌云啵啵戳破、木槌、解气天气、扭蛋、盖章、翻页、星空星铃等全套轻柔音效
  */
 
+export type LoftBgmTrackId = 'rainbox' | 'waltz' | 'lullaby';
+
+export const BGM_TRACK_LABELS: Record<LoftBgmTrackId, string> = {
+  rainbox: '雨夜八音盒',
+  waltz: '暖阳华尔兹',
+  lullaby: '星夜晚安曲',
+};
+
+const TRACK_ORDER: LoftBgmTrackId[] = ['rainbox', 'waltz', 'lullaby'];
+
+type MelodyStep = { freq: number; bass?: number; harmony?: number; dur: number };
+
 class SoundEngine {
   private ctx: AudioContext | null = null;
   private isEnabled = false;
   private rainGain: GainNode | null = null;
   private musicTimer: number | null = null;
   private melodyIndex = 0;
+  private trackId: LoftBgmTrackId = 'rainbox';
 
-  private readonly melodyNotes: Array<{ freq: number; bass?: number; harmony?: number; dur: number }> = [
-    { freq: 523.25, bass: 261.63, harmony: 392.0, dur: 0.78 },
-    { freq: 659.25, dur: 0.72 },
-    { freq: 783.99, dur: 0.76 },
-    { freq: 987.77, harmony: 659.25, dur: 1.08 },
-    { freq: 880.0, bass: 220.0, dur: 0.76 },
-    { freq: 783.99, dur: 0.72 },
-    { freq: 659.25, harmony: 523.25, dur: 1.24 },
-    { freq: 587.33, bass: 293.66, dur: 0.75 },
-    { freq: 659.25, dur: 0.74 },
-    { freq: 783.99, dur: 0.76 },
-    { freq: 659.25, harmony: 493.88, dur: 0.92 },
-    { freq: 523.25, bass: 196.0, dur: 0.76 },
-    { freq: 587.33, dur: 0.76 },
-    { freq: 523.25, bass: 261.63, harmony: 392.0, dur: 1.55 },
-  ];
+  private readonly tracks: Record<LoftBgmTrackId, MelodyStep[]> = {
+    rainbox: [
+      { freq: 523.25, bass: 261.63, harmony: 392.0, dur: 0.78 },
+      { freq: 659.25, dur: 0.72 },
+      { freq: 783.99, dur: 0.76 },
+      { freq: 987.77, harmony: 659.25, dur: 1.08 },
+      { freq: 880.0, bass: 220.0, dur: 0.76 },
+      { freq: 783.99, dur: 0.72 },
+      { freq: 659.25, harmony: 523.25, dur: 1.24 },
+      { freq: 587.33, bass: 293.66, dur: 0.75 },
+      { freq: 659.25, dur: 0.74 },
+      { freq: 783.99, dur: 0.76 },
+      { freq: 659.25, harmony: 493.88, dur: 0.92 },
+      { freq: 523.25, bass: 196.0, dur: 0.76 },
+      { freq: 587.33, dur: 0.76 },
+      { freq: 523.25, bass: 261.63, harmony: 392.0, dur: 1.55 },
+    ],
+    waltz: [
+      { freq: 392.0, bass: 196.0, harmony: 493.88, dur: 0.56 },
+      { freq: 493.88, dur: 0.5 },
+      { freq: 587.33, dur: 0.54 },
+      { freq: 783.99, bass: 246.94, harmony: 587.33, dur: 0.78 },
+      { freq: 739.99, dur: 0.52 },
+      { freq: 659.25, dur: 0.54 },
+      { freq: 587.33, bass: 220.0, harmony: 440.0, dur: 0.8 },
+      { freq: 523.25, dur: 0.5 },
+      { freq: 587.33, dur: 0.5 },
+      { freq: 659.25, bass: 196.0, harmony: 493.88, dur: 0.95 },
+      { freq: 587.33, dur: 0.5 },
+      { freq: 493.88, dur: 0.5 },
+      { freq: 392.0, bass: 196.0, harmony: 587.33, dur: 1.15 },
+    ],
+    lullaby: [
+      { freq: 349.23, bass: 174.61, harmony: 523.25, dur: 1.05 },
+      { freq: 440.0, dur: 0.95 },
+      { freq: 523.25, bass: 220.0, dur: 1.15 },
+      { freq: 587.33, harmony: 349.23, dur: 1.25 },
+      { freq: 523.25, dur: 1.05 },
+      { freq: 440.0, bass: 196.0, dur: 0.95 },
+      { freq: 392.0, harmony: 293.66, dur: 1.35 },
+      { freq: 440.0, dur: 0.95 },
+      { freq: 523.25, bass: 174.61, harmony: 349.23, dur: 1.15 },
+      { freq: 349.23, bass: 174.61, harmony: 440.0, dur: 1.75 },
+    ],
+  };
+
+  public getTrack(): LoftBgmTrackId {
+    return this.trackId;
+  }
+
+  public setTrack(nextTrack: LoftBgmTrackId, autoPlay = true): { id: LoftBgmTrackId; label: string } {
+    this.trackId = nextTrack;
+    this.melodyIndex = 0;
+    if (this.musicTimer !== null) {
+      window.clearTimeout(this.musicTimer);
+      this.musicTimer = null;
+    }
+    if (autoPlay && !this.isEnabled) {
+      this.start();
+    } else if (this.isEnabled) {
+      this.scheduleNextNote();
+    }
+    return { id: nextTrack, label: BGM_TRACK_LABELS[nextTrack] };
+  }
+
+  public cycleTrack(): { id: LoftBgmTrackId; label: string } {
+    const idx = TRACK_ORDER.indexOf(this.trackId);
+    const next = TRACK_ORDER[(idx + 1) % TRACK_ORDER.length];
+    return this.setTrack(next, true);
+  }
 
   private ensureContext(): AudioContext | null {
     if (typeof window === 'undefined') return null;
@@ -118,7 +185,8 @@ class SoundEngine {
 
   private scheduleNextNote(): void {
     if (!this.isEnabled || !this.ctx) return;
-    const step = this.melodyNotes[this.melodyIndex % this.melodyNotes.length];
+    const melody = this.tracks[this.trackId];
+    const step = melody[this.melodyIndex % melody.length];
     this.melodyIndex += 1;
 
     this.playMusicBoxTone(step.freq, 0.044, step.dur * 1.55);
@@ -677,6 +745,27 @@ class SoundEngine {
       gain.connect(ctx.destination);
       osc.start(t);
       osc.stop(t + 0.36);
+    });
+  }
+
+  /** 解锁并摆放新家具的清脆闪亮祝贺和弦 */
+  public playDecorUnlock(): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [523.25, 659.25, 783.99, 987.77, 1318.5].forEach((f, idx) => {
+      const t = now + idx * 0.068;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f, t);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(0.058, t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.48);
     });
   }
 }

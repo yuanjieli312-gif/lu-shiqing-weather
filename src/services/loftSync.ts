@@ -35,6 +35,31 @@ export type LoftWeather = 'rainy' | 'cloudy' | 'sunny' | 'starry';
 export type LoftLampMode = 'off' | 'warm' | 'bright';
 export type LoftNudgeId = 'hearts' | 'glass_hug' | 'doorbell' | 'hug60';
 export type LoftGameId = 'catch_duck' | 'treat_rain';
+export type LoftDecorId =
+  | 'bunny_plush'
+  | 'vinyl_player'
+  | 'fairy_garland'
+  | 'sakura_vase'
+  | 'cozy_teepee'
+  | 'star_projector';
+
+export const DECOR_COSTS: Record<LoftDecorId, number> = {
+  bunny_plush: 25,
+  vinyl_player: 35,
+  fairy_garland: 40,
+  sakura_vase: 45,
+  cozy_teepee: 65,
+  star_projector: 85,
+};
+
+export const DECOR_NAMES: Record<LoftDecorId, string> = {
+  bunny_plush: '窗台小白兔玩偶',
+  vinyl_player: '复古黑胶唱片机',
+  fairy_garland: '星月暖光串灯',
+  sakura_vase: '樱花枝玻璃瓶',
+  cozy_teepee: '奶油小帐篷',
+  star_projector: '星空投影小夜灯',
+};
 
 export interface CompactStroke {
   c: number;
@@ -65,7 +90,9 @@ export type LoftEvent =
   | (LoftBaseEvent & { kind: 'poke'; nudgeId: LoftNudgeId })
   | (LoftBaseEvent & { kind: 'calendar'; tornCount: number })
   | (LoftBaseEvent & { kind: 'game_score'; gameId: LoftGameId; score: number; rankLabel: string })
-  | (LoftBaseEvent & { kind: 'doodle'; title: string; strokes: CompactStroke[] });
+  | (LoftBaseEvent & { kind: 'doodle'; title: string; strokes: CompactStroke[] })
+  | (LoftBaseEvent & { kind: 'decor_buy'; decorId: LoftDecorId; cost: number })
+  | (LoftBaseEvent & { kind: 'decor_toggle'; decorId: LoftDecorId; placed: boolean });
 
 export type LoftEventInput =
   | { kind: 'note'; sender: LoftSenderRole; text: string; mood: LoftMood; sticker?: string }
@@ -76,7 +103,9 @@ export type LoftEventInput =
   | { kind: 'poke'; sender: LoftSenderRole; nudgeId: LoftNudgeId }
   | { kind: 'calendar'; sender: LoftSenderRole; tornCount: number }
   | { kind: 'game_score'; sender: LoftSenderRole; gameId: LoftGameId; score: number; rankLabel: string }
-  | { kind: 'doodle'; sender: LoftSenderRole; title: string; strokes: CompactStroke[] };
+  | { kind: 'doodle'; sender: LoftSenderRole; title: string; strokes: CompactStroke[] }
+  | { kind: 'decor_buy'; sender: LoftSenderRole; decorId: LoftDecorId; cost: number }
+  | { kind: 'decor_toggle'; sender: LoftSenderRole; decorId: LoftDecorId; placed: boolean };
 
 export interface LoftNoteItem {
   id: string;
@@ -105,7 +134,11 @@ export interface LoftWorldState {
   tornCalendarCount: number;
   warmthScore: number;
   warmthLevelLabel: string;
+  earnedCandies: number;
+  spentCandies: number;
   starCandies: number;
+  unlockedDecors: LoftDecorId[];
+  placedDecors: LoftDecorId[];
   bestScores: Record<LoftGameId, { lsq: number; duck: number }>;
   doodles: LoftDoodleItem[];
   latestDoodle: LoftDoodleItem | null;
@@ -178,6 +211,14 @@ const VALID_WEATHERS = new Set<string>(['rainy', 'cloudy', 'sunny', 'starry']);
 const VALID_LAMPS = new Set<string>(['off', 'warm', 'bright']);
 const VALID_NUDGES = new Set<string>(['hearts', 'glass_hug', 'doorbell', 'hug60']);
 const VALID_GAMES = new Set<string>(['catch_duck', 'treat_rain']);
+const VALID_DECORS = new Set<string>([
+  'bunny_plush',
+  'vinyl_player',
+  'fairy_garland',
+  'sakura_vase',
+  'cozy_teepee',
+  'star_projector',
+]);
 
 const TREAT_NAMES: Record<LoftTreatId, string> = {
   milktea: '一杯芋泥波波奶茶',
@@ -363,6 +404,14 @@ function isValidLoftEvent(candidate: unknown): candidate is LoftEvent {
       );
     case 'doodle':
       return Array.isArray(obj.strokes) && obj.strokes.length > 0;
+    case 'decor_buy':
+      return typeof obj.decorId === 'string' && VALID_DECORS.has(obj.decorId);
+    case 'decor_toggle':
+      return (
+        typeof obj.decorId === 'string' &&
+        VALID_DECORS.has(obj.decorId) &&
+        typeof obj.placed === 'boolean'
+      );
     default:
       return false;
   }
@@ -455,6 +504,20 @@ function sanitizeEvent(evt: LoftEvent): LoftEvent {
         kind: 'doodle',
         title: typeof evt.title === 'string' && evt.title.trim() ? evt.title.trim().slice(0, 48) : '阁楼小画',
         strokes: quantizeDoodleStrokes(evt.strokes),
+      };
+    case 'decor_buy':
+      return {
+        ...base,
+        kind: 'decor_buy',
+        decorId: evt.decorId,
+        cost: DECOR_COSTS[evt.decorId] ?? Math.max(0, Math.round(evt.cost || 0)),
+      };
+    case 'decor_toggle':
+      return {
+        ...base,
+        kind: 'decor_toggle',
+        decorId: evt.decorId,
+        placed: Boolean(evt.placed),
       };
   }
 }
@@ -583,6 +646,12 @@ function formatEventActivity(evt: LoftEvent): string {
       return `${who} 在《${GAME_NAMES[evt.gameId]}》拿了 ${evt.score} 分！`;
     case 'doodle':
       return `${who} 往阁楼墙上挂了一幅新画 🎨`;
+    case 'decor_buy':
+      return `${who} 用星星糖解锁并摆上了「${DECOR_NAMES[evt.decorId]}」🏠`;
+    case 'decor_toggle':
+      return evt.placed
+        ? `${who} 把「${DECOR_NAMES[evt.decorId]}」重新摆回小屋啦`
+        : `${who} 暂时收起了「${DECOR_NAMES[evt.decorId]}」`;
   }
 }
 
@@ -606,7 +675,10 @@ export function reduceLoftState(events: LoftEvent[]): LoftWorldState {
   let latestPoke: (LoftBaseEvent & { kind: 'poke'; nudgeId: LoftNudgeId }) | null = null;
   let tornCalendarCount = 0;
   let warmthScore = 42;
-  let starCandies = 60;
+  let earnedCandies = 60;
+  let spentCandies = 0;
+  const unlockedSet = new Set<LoftDecorId>();
+  const placedSet = new Set<LoftDecorId>();
 
   const bestScores: Record<LoftGameId, { lsq: number; duck: number }> = {
     catch_duck: { lsq: 0, duck: 0 },
@@ -632,7 +704,7 @@ export function reduceLoftState(events: LoftEvent[]): LoftWorldState {
         break;
       case 'feed': {
         warmthScore += 8;
-        starCandies += 4;
+        earnedCandies += 4;
         const existingIdx = feedOrder.findIndex((x) => x.itemId === evt.itemId);
         if (existingIdx >= 0) {
           feedOrder.splice(existingIdx, 1);
@@ -647,7 +719,7 @@ export function reduceLoftState(events: LoftEvent[]): LoftWorldState {
       }
       case 'note':
         warmthScore += 6;
-        starCandies += 4;
+        earnedCandies += 4;
         notes.push({
           id: evt.id,
           sender: evt.sender,
@@ -659,7 +731,7 @@ export function reduceLoftState(events: LoftEvent[]): LoftWorldState {
         break;
       case 'poke':
         warmthScore += 5;
-        starCandies += 3;
+        earnedCandies += 3;
         latestPoke = evt;
         break;
       case 'calendar':
@@ -668,7 +740,7 @@ export function reduceLoftState(events: LoftEvent[]): LoftWorldState {
         break;
       case 'game_score':
         warmthScore += 6;
-        starCandies += Math.min(25, Math.floor(evt.score / 15));
+        earnedCandies += Math.min(25, Math.floor(evt.score / 15));
         bestScores[evt.gameId][evt.sender] = Math.max(
           bestScores[evt.gameId][evt.sender],
           evt.score
@@ -676,7 +748,7 @@ export function reduceLoftState(events: LoftEvent[]): LoftWorldState {
         break;
       case 'doodle':
         warmthScore += 7;
-        starCandies += 10;
+        earnedCandies += 10;
         if (evt.strokes.length > 0) {
           doodles.unshift({
             id: evt.id,
@@ -685,6 +757,23 @@ export function reduceLoftState(events: LoftEvent[]): LoftWorldState {
             strokes: evt.strokes,
             createdAt: evt.createdAt,
           });
+        }
+        break;
+      case 'decor_buy':
+        if (!unlockedSet.has(evt.decorId)) {
+          unlockedSet.add(evt.decorId);
+          spentCandies += DECOR_COSTS[evt.decorId];
+          warmthScore += 8;
+        }
+        placedSet.add(evt.decorId);
+        break;
+      case 'decor_toggle':
+        if (unlockedSet.has(evt.decorId)) {
+          if (evt.placed) {
+            placedSet.add(evt.decorId);
+          } else {
+            placedSet.delete(evt.decorId);
+          }
         }
         break;
     }
@@ -700,7 +789,7 @@ export function reduceLoftState(events: LoftEvent[]): LoftWorldState {
   const latestEvent = ordered.length > 0 ? ordered[ordered.length - 1] : null;
   const lastActivity = latestEvent
     ? formatEventActivity(latestEvent)
-    : '窗外下着小雨，点进🎮游乐场抓笨蛋鸭或挂幅画到墙上吧 ✨';
+    : '窗外下着小雨，点进🎮游乐场赚星星糖来装修小窝吧 ✨';
 
   return {
     weather,
@@ -712,7 +801,11 @@ export function reduceLoftState(events: LoftEvent[]): LoftWorldState {
     tornCalendarCount,
     warmthScore,
     warmthLevelLabel: resolveWarmthLevel(warmthScore),
-    starCandies,
+    earnedCandies,
+    spentCandies,
+    starCandies: Math.max(0, earnedCandies - spentCandies),
+    unlockedDecors: Array.from(unlockedSet),
+    placedDecors: Array.from(placedSet),
     bestScores,
     doodles: trimmedDoodles,
     latestDoodle: trimmedDoodles[0] ?? null,
@@ -917,6 +1010,22 @@ export async function publishLoftEvent(
       rawEvent = { ...base, kind: 'doodle', title: input.title, strokes: quantized };
       break;
     }
+    case 'decor_buy':
+      rawEvent = {
+        ...base,
+        kind: 'decor_buy',
+        decorId: input.decorId,
+        cost: DECOR_COSTS[input.decorId],
+      };
+      break;
+    case 'decor_toggle':
+      rawEvent = {
+        ...base,
+        kind: 'decor_toggle',
+        decorId: input.decorId,
+        placed: input.placed,
+      };
+      break;
   }
 
   const event = sanitizeEvent(rawEvent);

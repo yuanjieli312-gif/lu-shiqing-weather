@@ -15,6 +15,7 @@ interface LoftArcadeModalProps {
   bestScores: Record<LoftGameId, { lsq: number; duck: number }>;
   doodles: LoftDoodleItem[];
   onClose: () => void;
+  onOpenDecorShop: () => void;
   onSubmitScore: (gameId: LoftGameId, score: number, rankLabel: string) => Promise<void>;
   onPublishDoodle: (title: string, strokes: CompactStroke[]) => Promise<void>;
 }
@@ -32,6 +33,7 @@ export const LoftArcadeModal: React.FC<LoftArcadeModalProps> = ({
   bestScores,
   doodles,
   onClose,
+  onOpenDecorShop,
   onSubmitScore,
   onPublishDoodle,
 }) => {
@@ -127,7 +129,17 @@ export const LoftArcadeModal: React.FC<LoftArcadeModalProps> = ({
                   <span>🎨 已挂 {doodles.length} 幅双人手绘</span>
                 </div>
               )}
-              <span className="arcade-candy-badge">✨ 星星糖 {starCandies}</span>
+              <button
+                type="button"
+                className="arcade-candy-badge is-clickable"
+                onClick={() => {
+                  soundEngine.playSoftClick();
+                  onClose();
+                  onOpenDecorShop();
+                }}
+              >
+                ✨ 星星糖 {starCandies} · 去装修
+              </button>
             </div>
 
             <div className="loft-sheet-body">

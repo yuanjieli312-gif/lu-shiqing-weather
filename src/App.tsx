@@ -10,6 +10,7 @@ import {
   getUnreadNoteCount,
   LoftAccessoryId,
   LoftActiveTreat,
+  LoftDecorId,
   LoftEvent,
   LoftGameId,
   LoftLampMode,
@@ -46,6 +47,8 @@ import { LoftLetterSheet } from './components/loft/LoftLetterSheet';
 import { LoftTreasureModal } from './components/loft/LoftTreasureModal';
 import { ArcadeTab, LoftArcadeModal } from './components/loft/LoftArcadeModal';
 import { DoodlePreviewSvg } from './components/loft/CoopDoodlePad';
+import { RoomDecorLayer } from './components/loft/RoomDecorLayer';
+import { LoftDecorShopModal } from './components/loft/LoftDecorShopModal';
 
 const LAMP_ORDER: LoftLampMode[] = ['warm', 'bright', 'off'];
 const LAMP_LABELS: Record<LoftLampMode, string> = {
@@ -55,6 +58,25 @@ const LAMP_LABELS: Record<LoftLampMode, string> = {
 };
 
 const DOOR_SESSION_KEY = 'lsq_loft_door_entered_v3';
+const LOCAL_CANDY_STORAGE_KEY = 'lsq_loft_local_candies_v4';
+
+function loadLocalCandyBonus(): number {
+  try {
+    const raw = window.localStorage.getItem(LOCAL_CANDY_STORAGE_KEY);
+    const n = raw ? Number(raw) : 0;
+    return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function saveLocalCandyBonus(val: number): void {
+  try {
+    window.localStorage.setItem(LOCAL_CANDY_STORAGE_KEY, String(Math.max(0, Math.floor(val))));
+  } catch {
+    // ignore storage quota error
+  }
+}
 
 function hasEnteredDoorInSession(): boolean {
   try {
@@ -93,6 +115,7 @@ export const App: React.FC = () => {
   const [letterOpen, setLetterOpen] = useState(false);
   const [letterInitialTab, setLetterInitialTab] = useState<'letter' | 'calendar'>('letter');
   const [treasureOpen, setTreasureOpen] = useState(false);
+  const [decorShopOpen, setDecorShopOpen] = useState(false);
   const [arcadeOpen, setArcadeOpen] = useState(false);
   const [arcadeInitialTab, setArcadeInitialTab] = useState<ArcadeTab>('catch_duck');
   const [starfieldOpen, setStarfieldOpen] = useState(false);
@@ -104,17 +127,34 @@ export const App: React.FC = () => {
   const [activeNudge, setActiveNudge] = useState<ActiveRemoteNudge | null>(null);
   const [globalToast, setGlobalToast] = useState<{ id: number; text: string } | null>(null);
   const [localPopBonus, setLocalPopBonus] = useState(0);
-  const [localCandyBonus, setLocalCandyBonus] = useState(0);
+  const [localCandyBonus, setLocalCandyBonus] = useState<number>(() => loadLocalCandyBonus());
   const ballTimerRef = useRef<number | null>(null);
+
+  const addLocalCandies = useCallback((delta: number) => {
+    setLocalCandyBonus((prev) => {
+      const next = Math.max(0, prev + delta);
+      saveLocalCandyBonus(next);
+      return next;
+    });
+  }, []);
 
   const worldState = useMemo(() => {
     const base = reduceLoftState(events);
+    const availableCandies = Math.max(0, base.earnedCandies + localCandyBonus - base.spentCandies);
     return {
       ...base,
       warmthScore: base.warmthScore + localPopBonus,
-      starCandies: base.starCandies + localCandyBonus,
+      starCandies: availableCandies,
     };
   }, [events, localPopBonus, localCandyBonus]);
+
+  const canAffordDecor = useMemo(
+    () =>
+      LOVE_CONFIG.loft.decorCatalog.some(
+        (d) => !worldState.unlockedDecors.includes(d.id) && worldState.starCandies >= d.cost
+      ),
+    [worldState.unlockedDecors, worldState.starCandies]
+  );
 
   const unreadNotes = useMemo(
     () => (corkboardOpen ? 0 : getUnreadNoteCount(events, roomCode, role)),
@@ -374,7 +414,7 @@ export const App: React.FC = () => {
     const targetX = Math.round(35 + Math.random() * 30);
     const targetY = Math.round(75 + Math.random() * 6);
     setToyBall({ id: Date.now(), x: targetX, y: targetY });
-    setLocalCandyBonus((n) => n + 1);
+    addLocalCandies(1);
     setWalkCommand({
       x: targetX,
       y: targetY,
@@ -401,6 +441,46 @@ export const App: React.FC = () => {
     setEvents(res.events);
     setSyncStatus(res.status);
     handleFindHeart('heart-loft-doodle', '阁楼墙上手绘挂画');
+  };
+
+  const handleBuyDecor = async (decorId: LoftDecorId, cost: number) => {
+    if (worldState.unlockedDecors.includes(decorId)) return;
+    if (worldState.starCandies < cost) {
+      showToast('星星糖还不够哦，先去游乐场赚一点吧 🎮');
+      return;
+    }
+    const res = await publishLoftEvent(
+      { kind: 'decor_buy', sender: role, decorId, cost },
+      roomCode
+    );
+    setEvents(res.events);
+    setSyncStatus(res.status);
+    const meta = LOVE_CONFIG.loft.decorCatalog.find((d) => d.id === decorId);
+    showToast(`已解锁并摆上「${meta?.name ?? '新装饰'}」✨`);
+    setWalkCommand({
+      x: 50,
+      y: 76,
+      seq: Date.now(),
+      reason: 'eat',
+      customSpeech: meta?.duckReaction ?? '新装饰好漂亮嘎！',
+    });
+  };
+
+  const handleToggleDecor = async (decorId: LoftDecorId, placed: boolean) => {
+    const res = await publishLoftEvent(
+      { kind: 'decor_toggle', sender: role, decorId, placed },
+      roomCode
+    );
+    setEvents(res.events);
+    setSyncStatus(res.status);
+    const meta = LOVE_CONFIG.loft.decorCatalog.find((d) => d.id === decorId);
+    showToast(placed ? `已将「${meta?.name ?? '装饰'}」摆回小窝` : `已暂时收起「${meta?.name ?? '装饰'}」`);
+  };
+
+  const handleCycleVinylTrack = () => {
+    const track = soundEngine.cycleTrack();
+    setMusicOn(true);
+    showToast(`🎵 黑胶切换：《${track.label}》`);
   };
 
   const handleInspectTreat = (
@@ -639,6 +719,22 @@ export const App: React.FC = () => {
                 )}
               </AnimatePresence>
 
+              {/* 6.5 星星糖解锁的 6 件互动实景装修家具 */}
+              <RoomDecorLayer
+                placedDecors={worldState.placedDecors}
+                musicOn={musicOn}
+                onCycleVinylTrack={handleCycleVinylTrack}
+                onInteractDecor={(_decorId, reaction) => {
+                  setWalkCommand({
+                    x: 52,
+                    y: 76,
+                    seq: Date.now(),
+                    reason: 'eat',
+                    customSpeech: reaction,
+                  });
+                }}
+              />
+
               {/* 7. 双人实时投喂物品陈列 */}
               <RoomItemsLayer
                 items={worldState.activeItems}
@@ -669,7 +765,7 @@ export const App: React.FC = () => {
                 accessory={worldState.accessory}
                 walkCommand={walkCommand}
                 onPetDuck={() => {
-                  setLocalCandyBonus((n) => n + 2);
+                  addLocalCandies(2);
                   showToast('摸摸嘎嘎小脑袋，收获 +2 颗星星糖 ✨');
                 }}
               />
@@ -702,6 +798,7 @@ export const App: React.FC = () => {
               onReplayDoor={() => setDoorOpen(true)}
               onToggleRole={handleToggleRole}
               onToggleMusic={handleToggleMusic}
+              onOpenDecorShop={() => setDecorShopOpen(true)}
               onOpenSecretLetter={() => {
                 if (persisted.foundHearts.length >= 5) {
                   setSecretLetterOpen(true);
@@ -719,11 +816,13 @@ export const App: React.FC = () => {
               currentAccessory={worldState.accessory}
               unreadNotes={unreadNotes}
               starCandies={worldState.starCandies}
+              canAffordDecor={canAffordDecor}
               onChangeTray={setActiveTray}
               onSelectTreat={(id) => void handleSelectTreat(id)}
               onSelectAccessory={(id) => void handleSelectAccessory(id)}
               onSelectNudge={(id) => void handleSelectNudge(id)}
               onTossBall={handleTossBall}
+              onOpenDecorShop={() => setDecorShopOpen(true)}
               onOpenArcade={() => {
                 setArcadeInitialTab('catch_duck');
                 setArcadeOpen(true);
@@ -799,8 +898,24 @@ export const App: React.FC = () => {
           bestScores={worldState.bestScores}
           doodles={worldState.doodles}
           onClose={() => setArcadeOpen(false)}
+          onOpenDecorShop={() => setDecorShopOpen(true)}
           onSubmitScore={handleSubmitScore}
           onPublishDoodle={handlePublishDoodle}
+        />
+
+        {/* 🏠 星星糖装修小铺 */}
+        <LoftDecorShopModal
+          open={decorShopOpen}
+          starCandies={worldState.starCandies}
+          unlockedDecors={worldState.unlockedDecors}
+          placedDecors={worldState.placedDecors}
+          onClose={() => setDecorShopOpen(false)}
+          onBuyDecor={handleBuyDecor}
+          onToggleDecor={handleToggleDecor}
+          onGoArcade={() => {
+            setArcadeInitialTab('catch_duck');
+            setArcadeOpen(true);
+          }}
         />
 
         {/* 远程“戳TA”全屏治愈动画演出 */}

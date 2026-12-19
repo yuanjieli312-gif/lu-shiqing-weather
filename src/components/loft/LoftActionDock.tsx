@@ -23,6 +23,7 @@ interface LoftTopHudProps {
   onReplayDoor: () => void;
   onToggleRole: () => void;
   onToggleMusic: () => void;
+  onOpenDecorShop: () => void;
   onOpenSecretLetter: () => void;
 }
 
@@ -35,6 +36,7 @@ export const LoftTopHud: React.FC<LoftTopHudProps> = ({
   onReplayDoor,
   onToggleRole,
   onToggleMusic,
+  onOpenDecorShop,
   onOpenSecretLetter,
 }) => {
   return (
@@ -75,10 +77,24 @@ export const LoftTopHud: React.FC<LoftTopHudProps> = ({
         <div className="loft-hud-right">
           <div className="loft-warmth-pill" title={worldState.warmthLevelLabel}>
             <span aria-hidden="true">♥</span>
-            <span>暖意 {worldState.warmthScore}</span>
+            <span>{worldState.warmthScore}</span>
           </div>
 
-          {foundHeartsCount > 0 && (
+          <button
+            type="button"
+            className="loft-candy-hud-btn"
+            onClick={() => {
+              soundEngine.playSoftClick();
+              onOpenDecorShop();
+            }}
+            title="打开星星糖装修小铺"
+            aria-label={`星星糖 ${worldState.starCandies} 颗，打开装修小铺`}
+          >
+            <span aria-hidden="true">✨</span>
+            <span>{worldState.starCandies}</span>
+          </button>
+
+          {foundHeartsCount >= 5 && (
             <button
               type="button"
               className="loft-hearts-pill"
@@ -86,9 +102,9 @@ export const LoftTopHud: React.FC<LoftTopHudProps> = ({
                 soundEngine.playSoftClick();
                 onOpenSecretLetter();
               }}
-              aria-label="查看隐藏小心心"
+              aria-label="打开隐藏情书"
             >
-              💗 {foundHeartsCount}/5
+              💗
             </button>
           )}
 
@@ -125,11 +141,13 @@ interface LoftActionDockProps {
   currentAccessory: LoftAccessoryId;
   unreadNotes: number;
   starCandies: number;
+  canAffordDecor: boolean;
   onChangeTray: (tray: ActiveTray) => void;
   onSelectTreat: (treatId: LoftTreatId) => void;
   onSelectAccessory: (accessoryId: LoftAccessoryId) => void;
   onSelectNudge: (nudgeId: LoftNudgeId) => void;
   onTossBall: () => void;
+  onOpenDecorShop: () => void;
   onOpenArcade: () => void;
   onOpenCorkboard: () => void;
   onOpenTreasure: () => void;
@@ -152,11 +170,13 @@ export const LoftActionDock: React.FC<LoftActionDockProps> = ({
   currentAccessory,
   unreadNotes,
   starCandies,
+  canAffordDecor,
   onChangeTray,
   onSelectTreat,
   onSelectAccessory,
   onSelectNudge,
   onTossBall,
+  onOpenDecorShop,
   onOpenArcade,
   onOpenCorkboard,
   onOpenTreasure,
@@ -277,7 +297,7 @@ export const LoftActionDock: React.FC<LoftActionDockProps> = ({
         )}
       </AnimatePresence>
 
-      {/* Dock 上方的左右趣味快捷键：🎾 抛球逗鸭 & 💗 戳TA */}
+      {/* Dock 上方的 3 枚趣味快捷胶囊：🎾 抛球 / 🏠 装修小屋 / 💗 戳TA */}
       <div className="loft-room-quick-bar">
         <motion.button
           type="button"
@@ -289,7 +309,22 @@ export const LoftActionDock: React.FC<LoftActionDockProps> = ({
           }}
         >
           <span aria-hidden="true">🎾</span>
-          <span>抛球逗鸭</span>
+          <span>抛球</span>
+        </motion.button>
+
+        <motion.button
+          type="button"
+          className="loft-quick-pill is-decor"
+          whileTap={{ scale: 0.92 }}
+          onClick={() => {
+            soundEngine.playSoftClick();
+            onChangeTray('none');
+            onOpenDecorShop();
+          }}
+        >
+          <span aria-hidden="true">🏠</span>
+          <span>装修小屋</span>
+          {canAffordDecor && <span className="loft-quick-dot" aria-hidden="true" />}
         </motion.button>
 
         <motion.button
@@ -299,7 +334,7 @@ export const LoftActionDock: React.FC<LoftActionDockProps> = ({
           onClick={() => toggleTray('nudge')}
         >
           <span aria-hidden="true">💗</span>
-          <span>戳TA一下</span>
+          <span>戳TA</span>
         </motion.button>
       </div>
 

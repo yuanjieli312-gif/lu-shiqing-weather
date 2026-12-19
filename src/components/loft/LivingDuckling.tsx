@@ -290,7 +290,9 @@ export const LivingDuckling: React.FC<LivingDucklingProps> = ({
   const spriteSrc = (() => {
     switch (pose) {
       case 'walk':
-        return './assets/images/duck-side.png';
+        return facingRight
+          ? './assets/images/duck-side-right.png'
+          : './assets/images/duck-side.png';
       case 'pout':
         return './assets/images/duck-back.png';
       case 'write':
@@ -445,12 +447,7 @@ export const LivingDuckling: React.FC<LivingDucklingProps> = ({
         aria-label="点击小鸭子嘎嘎听它说话，长按求抱抱"
       >
         <span className="loft-duck-shadow" aria-hidden="true" />
-        <div
-          className="loft-duck-sprite-box"
-          style={{
-            transform: pose === 'walk' && facingRight ? 'scaleX(-1)' : undefined,
-          }}
-        >
+        <div className="loft-duck-sprite-box">
           <DuckAccessorySvg accessory={accessory} pose={pose} />
           <img
             src={spriteSrc}
